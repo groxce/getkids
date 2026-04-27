@@ -97,7 +97,7 @@ export const Geofence = z.object({
   lat: z.number(),
   lng: z.number(),
   radiusM: z.number().int().positive(),
-  color: z.string().nullable(),
+  color: z.string().nullable().optional(),
 });
 export type Geofence = z.infer<typeof Geofence>;
 
