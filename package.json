@@ -1,0 +1,23 @@
+{
+  "name": "getkids",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GetKids - parental control suite (FlashGet Kids-style controller, transparent monitoring only)",
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "dev:backend": "pnpm --filter @getkids/backend run dev",
+    "dev:parent": "pnpm --filter @getkids/parent run dev",
+    "dev:child": "pnpm --filter @getkids/child run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "start": "pnpm --filter @getkids/backend run start"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  },
+  "packageManager": "pnpm@9.15.1"
+}
