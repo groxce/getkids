@@ -48,6 +48,19 @@ model RefreshToken {
   revokedAt  DateTime?
   createdAt  DateTime @default(now())
   parent     Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@index([parentId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  parentId  String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([parentId])
 }
 
 model Child {

@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "./env.js";
 
@@ -47,4 +48,14 @@ export function makePairingCode(): string {
   return Math.floor(Math.random() * 1_000_000)
     .toString()
     .padStart(6, "0");
+}
+
+/** SHA-256 hex hash — fast, deterministic, used for indexing refresh / reset tokens. */
+export function sha256(input: string): string {
+  return crypto.createHash("sha256").update(input).digest("hex");
+}
+
+/** 256-bit URL-safe token, e.g. for password resets and refresh rotation. */
+export function randomToken(): string {
+  return crypto.randomBytes(32).toString("base64url");
 }

@@ -62,6 +62,11 @@ export function LoginPage() {
           Register
         </Link>
       </p>
+      <p className="mt-2 text-sm text-slate-600">
+        <Link to="/password-reset" className="text-slate-900 underline">
+          Forgot password?
+        </Link>
+      </p>
     </div>
   );
 }

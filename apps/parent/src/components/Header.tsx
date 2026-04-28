@@ -17,6 +17,9 @@ export function Header() {
             <Link to="/settings/notifications" className="text-slate-600 hover:underline">
               Notifications
             </Link>
+            <Link to="/audit" className="text-slate-600 hover:underline">
+              Audit
+            </Link>
             <span className="text-slate-600">{parent.email}</span>
             <button
               onClick={() => {

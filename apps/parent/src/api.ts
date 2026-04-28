@@ -62,6 +62,16 @@ export interface BadgeItem {
   payload: unknown;
 }
 
+export interface AuditEntry {
+  id: string;
+  action: string;
+  targetKind: string;
+  targetId: string;
+  payload: unknown;
+  createdAt: string;
+  parent: { id: string; email: string; name: string };
+}
+
 interface AuthState {
   accessToken: string;
   refreshToken: string;
@@ -215,6 +225,27 @@ export const api = {
     ),
   listBadges: (token: string, childId: string) =>
     http<{ badges: BadgeItem[] }>(`/api/badges/${childId}`, {}, token),
+  listAudit: (token: string, opts: { limit?: number; cursor?: string } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.limit) params.set("limit", String(opts.limit));
+    if (opts.cursor) params.set("cursor", opts.cursor);
+    const qs = params.toString();
+    return http<{ entries: AuditEntry[]; nextCursor: string | null }>(
+      `/api/audit${qs ? `?${qs}` : ""}`,
+      {},
+      token,
+    );
+  },
+  requestPasswordReset: (email: string) =>
+    http<{ ok: true }>(`/api/auth/password-reset/request`, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  confirmPasswordReset: (token: string, password: string) =>
+    http<{ ok: true }>(`/api/auth/password-reset/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
   command: (
     token: string,
     deviceId: string,

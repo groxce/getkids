@@ -8,6 +8,11 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { ChildPage } from "./pages/ChildPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { AuditPage } from "./pages/AuditPage";
+import {
+  PasswordResetConfirmPage,
+  PasswordResetRequestPage,
+} from "./pages/PasswordResetPage";
 import { Header } from "./components/Header";
 
 export function App() {
@@ -43,6 +48,12 @@ export function App() {
             path="/settings/notifications"
             element={accessToken ? <SettingsPage /> : <Navigate to="/login" replace />}
           />
+          <Route
+            path="/audit"
+            element={accessToken ? <AuditPage /> : <Navigate to="/login" replace />}
+          />
+          <Route path="/password-reset" element={<PasswordResetRequestPage />} />
+          <Route path="/password-reset/confirm" element={<PasswordResetConfirmPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

@@ -14,9 +14,16 @@ import { notificationsRouter } from "./routes/notifications.js";
 import { timeRequestsAgentRouter, timeRequestsParentRouter } from "./routes/timeRequests.js";
 import { chatAgentRouter, chatParentRouter } from "./routes/chat.js";
 import { badgesRouter } from "./routes/badges.js";
+import { auditRouter } from "./routes/audit.js";
 import { attachSocket } from "./socket.js";
 
 const app = express();
+// Behind Fly / fronting reverse proxy: trust the first hop so rate limits
+// and req.ip see the real client IP. Disabled in dev to avoid the
+// express-rate-limit "trust proxy" misuse warning when running locally.
+if (process.env.TRUST_PROXY === "1" || process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 app.use(express.json({ limit: "1mb" }));
 app.use(
   cors({
@@ -42,6 +49,7 @@ app.use("/api/agent/time-requests", timeRequestsAgentRouter);
 app.use("/api/chat", chatParentRouter);
 app.use("/api/agent/chat", chatAgentRouter);
 app.use("/api/badges", badgesRouter);
+app.use("/api/audit", auditRouter);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("unhandled error:", err);
