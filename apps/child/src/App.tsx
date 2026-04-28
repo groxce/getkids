@@ -2,6 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import type { Command } from "@getkids/shared";
 import { clearSession, loadSession, pair, saveSession } from "./api";
 import { connectChildSocket, disconnectChildSocket } from "./socket";
+import {
+  AppMonitor,
+  DeviceAdmin,
+  GpsLocation,
+  NotificationFeed,
+  Supervision,
+  WebFilter,
+  isNative,
+} from "./native/bridge";
+import { PermissionsPanel } from "./native/PermissionsPanel";
 
 const SAMPLE_APPS = ["com.youtube.android", "com.tiktok", "com.duolingo", "com.minecraft", "com.chrome"];
 
@@ -28,8 +38,20 @@ export function App() {
     if (!session) return;
     const conn = connectChildSocket(session.deviceToken, (cmd) => {
       setLastCommand(cmd);
-      if (cmd.kind === "lock") setLocked(true);
-      if (cmd.kind === "unlock") setLocked(false);
+      if (cmd.kind === "lock") {
+        setLocked(true);
+        if (isNative) {
+          DeviceAdmin.lockNow().catch(() => {
+            /* admin not granted; UI lock screen still renders */
+          });
+        }
+      }
+      if (cmd.kind === "unlock") {
+        setLocked(false);
+        if (isNative) {
+          DeviceAdmin.unlock().catch(() => undefined);
+        }
+      }
       if (cmd.kind === "mirror.start") setMirrorActive(true);
       if (cmd.kind === "mirror.end") setMirrorActive(false);
       if (cmd.kind === "snapshot") {
@@ -56,6 +78,51 @@ export function App() {
     return () => {
       disconnectChildSocket();
       sender.current = null;
+    };
+  }, [session]);
+
+  // Native event bridge: forward Android-side events upstream as `event { kind: ... }`
+  useEffect(() => {
+    if (!session || !isNative) return;
+    const handles: Array<{ remove: () => Promise<unknown> }> = [];
+    void Supervision.start();
+    AppMonitor.addListener("foreground", (e) => {
+      setCurrentApp(e.packageName);
+      sender.current?.event({ kind: "foreground", payload: { app: e.packageName } });
+    }).then((h) => handles.push(h));
+    AppMonitor.addListener("block", (e) => {
+      sender.current?.event({ kind: "block", payload: { app: e.packageName }, severity: "info" });
+    }).then((h) => handles.push(h));
+    GpsLocation.addListener("location", (e) => {
+      setCoords({ lat: e.lat, lng: e.lng });
+      sender.current?.event({
+        kind: "location",
+        payload: { lat: e.lat, lng: e.lng, accuracy: e.accuracy, speed: e.speed },
+      });
+    }).then((h) => handles.push(h));
+    NotificationFeed.addListener("notification", (e) => {
+      sender.current?.event({
+        kind: "notif",
+        payload: {
+          packageName: e.packageName,
+          category: e.category,
+          titleHash: e.titleHash,
+          postTimeMs: e.postTimeMs,
+        },
+      });
+    }).then((h) => handles.push(h));
+    WebFilter.addListener("web.block", (e) => {
+      sender.current?.event({ kind: "webhit", payload: { host: e.host, action: "block" }, severity: "info" });
+    }).then((h) => handles.push(h));
+    WebFilter.addListener("web.allow", (e) => {
+      sender.current?.event({ kind: "webhit", payload: { host: e.host, action: "allow" } });
+    }).then((h) => handles.push(h));
+    GpsLocation.startStream({ intervalMs: 30_000 }).catch(() => undefined);
+    return () => {
+      void GpsLocation.stopStream();
+      for (const h of handles) {
+        void h.remove();
+      }
     };
   }, [session]);
 
@@ -188,7 +255,7 @@ export function App() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">{session.device.label}</div>
-                <div className="text-xs text-slate-500">platform: web simulator</div>
+                <div className="text-xs text-slate-500">platform: {isNative ? "android (native)" : "web simulator"}</div>
               </div>
               <div className="text-right text-sm">
                 <div>Battery {battery}% {charging ? "⚡" : ""}</div>
@@ -242,6 +309,8 @@ export function App() {
               {new Date(lastCommand.issuedAt).toLocaleTimeString()}
             </section>
           )}
+
+          {isNative && <PermissionsPanel />}
         </main>
       )}
 
