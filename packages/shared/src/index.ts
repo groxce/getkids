@@ -110,6 +110,19 @@ export const AppRule = z.object({
 });
 export type AppRule = z.infer<typeof AppRule>;
 
+export const WebCategory = z.enum([
+  "adult",
+  "gambling",
+  "social",
+  "gaming",
+  "streaming",
+  "news",
+  "drugs",
+  "weapons",
+  "violence",
+]);
+export type WebCategory = z.infer<typeof WebCategory>;
+
 export const Policy = z.object({
   childId: z.string(),
   dailyMinutes: z.number().int().min(0).max(1440),
@@ -121,8 +134,12 @@ export const Policy = z.object({
   blockedUrls: z.array(z.string()),
   allowedUrls: z.array(z.string()),
   keywords: z.array(z.string()),
+  safeSearch: z.boolean(),
+  youtubeRestricted: z.boolean(),
   speedAlertKmh: z.number().int().min(0).max(300),
   batteryAlertPct: z.number().int().min(0).max(100),
+  /** Server-computed: union of customBlocked + domains of enabled categories. */
+  resolvedBlockedDomains: z.array(z.string()),
   geofences: z.array(Geofence),
   appRules: z.array(AppRule),
 });
@@ -132,11 +149,30 @@ export const PolicyUpdateInput = Policy.omit({
   childId: true,
   geofences: true,
   appRules: true,
+  resolvedBlockedDomains: true,
 }).partial();
 export type PolicyUpdateInput = z.infer<typeof PolicyUpdateInput>;
 
 export const GeofenceCreateInput = Geofence.omit({ id: true });
 export type GeofenceCreateInput = z.infer<typeof GeofenceCreateInput>;
+
+export const WebHit = z.object({
+  id: z.string(),
+  childId: z.string(),
+  deviceId: z.string(),
+  host: z.string(),
+  action: z.enum(["block", "allow"]),
+  reason: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type WebHit = z.infer<typeof WebHit>;
+
+export const WebHitListQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  cursor: z.string().optional(),
+  action: z.enum(["block", "allow"]).optional(),
+});
+export type WebHitListQuery = z.infer<typeof WebHitListQuery>;
 
 // ---------- events ----------
 

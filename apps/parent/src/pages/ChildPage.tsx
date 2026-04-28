@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from "react-lea
 import L from "leaflet";
 import { api } from "../api";
 import { useStore } from "../store";
+import { WebFilterSection } from "../components/WebFilterSection";
 import type { Event, Geofence, Policy } from "@getkids/shared";
 
 // fix default marker icon (vite + leaflet)
@@ -278,6 +279,15 @@ export function ChildPage() {
           </ul>
         )}
       </section>
+
+      {policy && (
+        <WebFilterSection
+          token={token}
+          childId={child.id}
+          policy={policy}
+          onPolicyUpdated={(p) => setPolicy(p)}
+        />
+      )}
 
       <section className="bg-white border rounded p-4">
         <h2 className="text-lg font-semibold mb-2">Live activity</h2>

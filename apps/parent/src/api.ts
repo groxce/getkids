@@ -7,6 +7,7 @@ import type {
   Parent,
   Policy,
   PolicyUpdateInput,
+  WebHit,
 } from "@getkids/shared";
 
 export const API_URL = (import.meta.env.VITE_API_URL as string) ?? "http://localhost:4000";
@@ -107,6 +108,22 @@ export const api = {
     ),
   deleteGeofence: (token: string, childId: string, id: string) =>
     http<{ ok: true }>(`/api/policies/${childId}/geofences/${id}`, { method: "DELETE" }, token),
+  listWebHits: (
+    token: string,
+    childId: string,
+    opts: { limit?: number; cursor?: string; action?: "block" | "allow" } = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (opts.limit) params.set("limit", String(opts.limit));
+    if (opts.cursor) params.set("cursor", opts.cursor);
+    if (opts.action) params.set("action", opts.action);
+    const qs = params.toString();
+    return http<{ webhits: WebHit[]; nextCursor: string | null }>(
+      `/api/policies/${childId}/webhits${qs ? `?${qs}` : ""}`,
+      {},
+      token,
+    );
+  },
   listEvents: (token: string, deviceId: string, limit = 100) =>
     http<{ events: Event[] }>(`/api/devices/${deviceId}/events?limit=${limit}`, {}, token),
   command: (

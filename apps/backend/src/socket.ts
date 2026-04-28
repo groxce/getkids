@@ -146,6 +146,36 @@ export function attachSocket(io: Server): void {
           deviceId: data.deviceId,
         });
       }
+      if (parsed.data.kind === "webhit") {
+        const payload = parsed.data.payload as {
+          host?: string;
+          action?: string;
+          reason?: string;
+        };
+        const host = payload.host?.toString().slice(0, 253);
+        const action = payload.action === "block" ? "block" : "allow";
+        if (host) {
+          await prisma.webHit
+            .create({
+              data: {
+                childId: data.childId,
+                deviceId: data.deviceId,
+                host,
+                action,
+                reason: payload.reason ?? null,
+              },
+            })
+            .catch(() => undefined);
+          if (action === "block") {
+            emitAlert(data.familyId, {
+              severity: "warn",
+              title: "Web filter — blocked",
+              text: `${host} was blocked${payload.reason ? ` (${payload.reason})` : ""}`,
+              deviceId: data.deviceId,
+            });
+          }
+        }
+      }
     });
 
     socket.on("disconnect", () => {

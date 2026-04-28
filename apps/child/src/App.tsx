@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Command } from "@getkids/shared";
-import { clearSession, loadSession, pair, saveSession } from "./api";
+import { clearSession, fetchPolicy, loadSession, pair, saveSession } from "./api";
 import { connectChildSocket, disconnectChildSocket } from "./socket";
 import {
   AppMonitor,
@@ -34,6 +34,33 @@ export function App() {
 
   const sender = useRef<{ heartbeat: (h: any) => void; event: (e: any) => void } | null>(null);
 
+  async function applyPolicyFromServer() {
+    if (!session) return;
+    try {
+      const policy = await fetchPolicy(session.deviceToken);
+      if (isNative) {
+        await Promise.all([
+          AppMonitor.setBlockedApps({
+            packages: policy.appRules.filter((r) => r.state === "BLOCK").map((r) => r.pkg),
+          }),
+          AppMonitor.setAllowedApps({
+            packages: policy.appRules.filter((r) => r.state === "ALLOW").map((r) => r.pkg),
+          }),
+          AppMonitor.setBedtime({
+            startMinuteOfDay: hhmmToMinutes(policy.bedtimeStart),
+            endMinuteOfDay: hhmmToMinutes(policy.bedtimeEnd),
+          }),
+          AppMonitor.setDailyQuota({ minutes: policy.dailyMinutes }),
+          WebFilter.setBlockedDomains({ domains: policy.resolvedBlockedDomains }),
+          WebFilter.setAllowedDomains({ domains: policy.allowedUrls }),
+        ]).catch(() => undefined);
+      }
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn("applyPolicyFromServer failed:", e);
+    }
+  }
+
   useEffect(() => {
     if (!session) return;
     const conn = connectChildSocket(session.deviceToken, (cmd) => {
@@ -54,6 +81,9 @@ export function App() {
       }
       if (cmd.kind === "mirror.start") setMirrorActive(true);
       if (cmd.kind === "mirror.end") setMirrorActive(false);
+      if (cmd.kind === "refreshPolicy") {
+        void applyPolicyFromServer();
+      }
       if (cmd.kind === "snapshot") {
         setSnapshotFlash(true);
         setTimeout(() => setSnapshotFlash(false), 1500);
@@ -118,6 +148,7 @@ export function App() {
       sender.current?.event({ kind: "webhit", payload: { host: e.host, action: "allow" } });
     }).then((h) => handles.push(h));
     GpsLocation.startStream({ intervalMs: 30_000 }).catch(() => undefined);
+    void applyPolicyFromServer();
     return () => {
       void GpsLocation.stopStream();
       for (const h of handles) {
@@ -341,6 +372,12 @@ function LockScreen({ lastCommand }: { lastCommand: Command | null }) {
       </div>
     </div>
   );
+}
+
+function hhmmToMinutes(s: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (!m) return 0;
+  return Number(m[1]) * 60 + Number(m[2]);
 }
 
 function detectDeviceLabel(): string {

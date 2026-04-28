@@ -8,6 +8,7 @@ import { childrenRouter } from "./routes/children.js";
 import { pairingRouter } from "./routes/pairing.js";
 import { devicesRouter } from "./routes/devices.js";
 import { policiesRouter } from "./routes/policies.js";
+import { agentRouter } from "./routes/agent.js";
 import { attachSocket } from "./socket.js";
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/api/children", childrenRouter);
 app.use("/api/pairing", pairingRouter);
 app.use("/api/devices", devicesRouter);
 app.use("/api/policies", policiesRouter);
+app.use("/api/agent", agentRouter);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("unhandled error:", err);

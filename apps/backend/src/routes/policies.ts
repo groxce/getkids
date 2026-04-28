@@ -50,6 +50,9 @@ policiesRouter.put("/:childId", async (req, res) => {
   if (parsed.data.allowedUrls !== undefined)
     data.allowedUrlsJson = JSON.stringify(parsed.data.allowedUrls);
   if (parsed.data.keywords !== undefined) data.keywordsJson = JSON.stringify(parsed.data.keywords);
+  if (parsed.data.safeSearch !== undefined) data.safeSearch = parsed.data.safeSearch;
+  if (parsed.data.youtubeRestricted !== undefined)
+    data.youtubeRestricted = parsed.data.youtubeRestricted;
   if (parsed.data.speedAlertKmh !== undefined) data.speedAlertKmh = parsed.data.speedAlertKmh;
   if (parsed.data.batteryAlertPct !== undefined)
     data.batteryAlertPct = parsed.data.batteryAlertPct;
@@ -114,6 +117,37 @@ policiesRouter.post("/:childId/geofences", async (req, res) => {
       radiusM: fence.radiusM,
       color: fence.color,
     },
+  });
+});
+
+policiesRouter.get("/:childId/webhits", async (req, res) => {
+  const child = await prisma.child.findUnique({ where: { id: req.params.childId } });
+  if (!child || child.familyId !== req.parent!.fid) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const limit = Math.min(500, Math.max(1, Number(req.query.limit ?? 100)));
+  const action = (req.query.action as string | undefined) ?? undefined;
+  const cursor = (req.query.cursor as string | undefined) ?? undefined;
+  const where: Record<string, unknown> = { childId: child.id };
+  if (action === "block" || action === "allow") where.action = action;
+  const hits = await prisma.webHit.findMany({
+    where,
+    take: limit,
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  });
+  res.json({
+    webhits: hits.map((h) => ({
+      id: h.id,
+      childId: h.childId,
+      deviceId: h.deviceId,
+      host: h.host,
+      action: h.action as "block" | "allow",
+      reason: h.reason,
+      createdAt: h.createdAt.toISOString(),
+    })),
+    nextCursor: hits.length === limit ? hits[hits.length - 1]!.id : null,
   });
 });
 

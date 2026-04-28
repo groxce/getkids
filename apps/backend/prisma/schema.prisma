@@ -103,6 +103,8 @@ model Policy {
   keywordsJson    String     @default("[]")
   speedAlertKmh   Int        @default(60)
   batteryAlertPct Int        @default(15)
+  safeSearch      Boolean    @default(true)
+  youtubeRestricted Boolean  @default(false)
   child           Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
   geofences       Geofence[]
   appRules        AppRule[]
@@ -142,6 +144,19 @@ model Event {
 
   @@index([deviceId, createdAt])
   @@index([kind, createdAt])
+}
+
+model WebHit {
+  id          String   @id @default(cuid())
+  childId     String
+  deviceId    String
+  host        String
+  action      String   // block | allow
+  reason      String?  // category:gambling | custom:blocklist | keyword:foo
+  createdAt   DateTime @default(now())
+
+  @@index([childId, createdAt])
+  @@index([host, action])
 }
 
 model AuditLog {
