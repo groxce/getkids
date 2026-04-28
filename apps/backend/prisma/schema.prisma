@@ -1,0 +1,242 @@
+// Prisma schema for GetKids backend.
+// Dev DB is SQLite; switch the provider + env DATABASE_URL for Postgres in prod.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Family {
+  id          String              @id @default(cuid())
+  name        String
+  createdAt   DateTime            @default(now())
+  parents     ParentMembership[]
+  children    Child[]
+}
+
+model Parent {
+  id            String              @id @default(cuid())
+  email         String              @unique
+  passwordHash  String
+  name          String
+  createdAt     DateTime            @default(now())
+  memberships   ParentMembership[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
+
+model ParentMembership {
+  id        String  @id @default(cuid())
+  parentId  String
+  familyId  String
+  role      String  @default("OWNER") // OWNER | ADMIN | VIEWER
+  parent    Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  family    Family  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, familyId])
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  parentId   String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  parent     Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+}
+
+model Child {
+  id          String   @id @default(cuid())
+  familyId    String
+  name        String
+  birthYear   Int?
+  avatarUrl   String?
+  createdAt   DateTime @default(now())
+  family      Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  devices     Device[]
+  policy      Policy?
+  timeRequests TimeRequest[]
+}
+
+model Device {
+  id          String    @id @default(cuid())
+  childId     String
+  label       String
+  platform    String    // android | ios | web
+  fcmToken    String?
+  apnsToken   String?
+  lastSeenAt  DateTime?
+  battery     Int?
+  isCharging  Boolean?
+  currentApp  String?
+  network     String?
+  createdAt   DateTime  @default(now())
+  child       Child     @relation(fields: [childId], references: [id], onDelete: Cascade)
+  events      Event[]
+}
+
+model PairingCode {
+  code        String    @id // 6 digits
+  familyId    String
+  childId     String
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Policy {
+  id              String     @id @default(cuid())
+  childId         String     @unique
+  dailyMinutes    Int        @default(120)
+  bedtimeStart    String     @default("21:00")
+  bedtimeEnd      String     @default("06:00")
+  studyStart      String?
+  studyEnd        String?
+  // JSON-encoded
+  webCategoriesJson String   @default("{}")
+  blockedUrlsJson String     @default("[]")
+  allowedUrlsJson String     @default("[]")
+  keywordsJson    String     @default("[]")
+  speedAlertKmh   Int        @default(60)
+  batteryAlertPct Int        @default(15)
+  safeSearch      Boolean    @default(true)
+  youtubeRestricted Boolean  @default(false)
+  child           Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  geofences       Geofence[]
+  appRules        AppRule[]
+}
+
+model Geofence {
+  id        String  @id @default(cuid())
+  policyId  String
+  name      String
+  lat       Float
+  lng       Float
+  radiusM   Int
+  color     String?
+  policy    Policy  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+}
+
+model AppRule {
+  id        String  @id @default(cuid())
+  policyId  String
+  pkg       String
+  label     String
+  state     String  // ALLOW | BLOCK | TIME_LIMIT | SCHEDULE_ONLY
+  minutes   Int?
+  policy    Policy  @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@unique([policyId, pkg])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  deviceId    String
+  kind        String
+  payloadJson String   @default("{}")
+  severity    String   @default("info") // info | warn | critical
+  createdAt   DateTime @default(now())
+  device      Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([deviceId, createdAt])
+  @@index([kind, createdAt])
+}
+
+model WebHit {
+  id          String   @id @default(cuid())
+  childId     String
+  deviceId    String
+  host        String
+  action      String   // block | allow
+  reason      String?  // category:gambling | custom:blocklist | keyword:foo
+  createdAt   DateTime @default(now())
+
+  @@index([childId, createdAt])
+  @@index([host, action])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  parentId    String
+  familyId    String
+  action      String
+  targetKind  String
+  targetId    String
+  payloadJson String   @default("{}")
+  createdAt   DateTime @default(now())
+  parent      Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+}
+
+model NotificationPref {
+  id          String  @id @default(cuid())
+  parentId    String  @unique
+  pushEnabled Boolean @default(true)
+  emailEnabled Boolean @default(false)
+  smsEnabled  Boolean @default(false)
+  emailAddress String?
+  smsNumber   String?
+  // JSON: { geofence: bool, lowBattery: bool, sos: bool, webBlock: bool, screenTime: bool, request: bool, chat: bool }
+  topicsJson  String  @default("{\"geofence\":true,\"lowBattery\":true,\"sos\":true,\"webBlock\":true,\"screenTime\":true,\"request\":true,\"chat\":true}")
+  quietHoursStart String? // "22:00"
+  quietHoursEnd   String? // "07:00"
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  familyId    String
+  parentId    String?  // null means broadcast to whole family
+  topic       String   // geofence | lowBattery | sos | webBlock | screenTime | request | chat
+  title       String
+  body        String
+  payloadJson String   @default("{}")
+  channels    String   @default("in_app") // CSV of attempted channels
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([familyId, createdAt])
+}
+
+model TimeRequest {
+  id          String   @id @default(cuid())
+  childId     String
+  deviceId    String?
+  minutes     Int      // 5 | 15 | 30 | custom
+  reason      String?
+  status      String   @default("pending") // pending | approved | denied | expired
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime @default(now())
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  familyId    String
+  childId     String?  // null = whole-family channel
+  senderKind  String   // parent | child
+  senderId    String   // parent.id or device.id
+  text        String
+  createdAt   DateTime @default(now())
+
+  @@index([familyId, createdAt])
+  @@index([childId, createdAt])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  childId     String
+  code        String   // bedtime_streak_7 | study_focus_5 | tidy_room_30m | etc
+  awardedAt   DateTime @default(now())
+  payloadJson String   @default("{}")
+
+  @@unique([childId, code])
+  @@index([childId, awardedAt])
+}
