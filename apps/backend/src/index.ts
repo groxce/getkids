@@ -15,6 +15,8 @@ import { timeRequestsAgentRouter, timeRequestsParentRouter } from "./routes/time
 import { chatAgentRouter, chatParentRouter } from "./routes/chat.js";
 import { badgesRouter } from "./routes/badges.js";
 import { auditRouter } from "./routes/audit.js";
+import { privacyAgentRouter, privacyParentRouter } from "./routes/privacy.js";
+import { startRetentionScheduler } from "./retention.js";
 import { attachSocket } from "./socket.js";
 
 const app = express();
@@ -50,6 +52,8 @@ app.use("/api/chat", chatParentRouter);
 app.use("/api/agent/chat", chatAgentRouter);
 app.use("/api/badges", badgesRouter);
 app.use("/api/audit", auditRouter);
+app.use("/api/privacy", privacyParentRouter);
+app.use("/api/agent/privacy", privacyAgentRouter);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("unhandled error:", err);
@@ -68,3 +72,5 @@ attachSocket(io);
 server.listen(env.PORT, () => {
   console.log(`[getkids-backend] listening on :${env.PORT}`);
 });
+
+startRetentionScheduler();

@@ -20,6 +20,9 @@ export function Header() {
             <Link to="/audit" className="text-slate-600 hover:underline">
               Audit
             </Link>
+            <Link to="/privacy" className="text-slate-600 hover:underline">
+              Privacy
+            </Link>
             <span className="text-slate-600">{parent.email}</span>
             <button
               onClick={() => {

@@ -9,6 +9,7 @@ import { ChildPage } from "./pages/ChildPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AuditPage } from "./pages/AuditPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import {
   PasswordResetConfirmPage,
   PasswordResetRequestPage,
@@ -51,6 +52,10 @@ export function App() {
           <Route
             path="/audit"
             element={accessToken ? <AuditPage /> : <Navigate to="/login" replace />}
+          />
+          <Route
+            path="/privacy"
+            element={accessToken ? <PrivacyPage /> : <Navigate to="/login" replace />}
           />
           <Route path="/password-reset" element={<PasswordResetRequestPage />} />
           <Route path="/password-reset/confirm" element={<PasswordResetConfirmPage />} />
