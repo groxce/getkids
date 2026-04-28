@@ -6,6 +6,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ChildPage } from "./pages/ChildPage";
+import { ReportsPage } from "./pages/ReportsPage";
 import { Header } from "./components/Header";
 
 export function App() {
@@ -32,6 +33,10 @@ export function App() {
           <Route
             path="/children/:childId"
             element={accessToken ? <ChildPage /> : <Navigate to="/login" replace />}
+          />
+          <Route
+            path="/children/:childId/reports"
+            element={accessToken ? <ReportsPage /> : <Navigate to="/login" replace />}
           />
           <Route path="*" element={<NotFound />} />
         </Routes>

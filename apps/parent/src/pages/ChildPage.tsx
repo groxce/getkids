@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import { api } from "../api";
@@ -67,11 +67,19 @@ export function ChildPage() {
 
   return (
     <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{child.name}</h1>
-        <p className="text-sm text-slate-600">
-          {child.devices.length} device{child.devices.length === 1 ? "" : "s"}
-        </p>
+      <div className="flex items-baseline justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">{child.name}</h1>
+          <p className="text-sm text-slate-600">
+            {child.devices.length} device{child.devices.length === 1 ? "" : "s"}
+          </p>
+        </div>
+        <Link
+          to={`/children/${child.id}/reports`}
+          className="px-3 py-2 rounded border text-sm"
+        >
+          Reports →
+        </Link>
       </div>
 
       {device ? (
