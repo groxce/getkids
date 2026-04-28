@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GetKids Child</string>
+    <string name="title_activity_main">GetKids Child</string>
+    <string name="package_name">com.getkids.child</string>
+    <string name="custom_url_scheme">com.getkids.child</string>
+    <string name="accessibility_service_label">GetKids — App monitoring</string>
+    <string name="accessibility_service_description">Required for parental supervision: GetKids reads the name of the foreground app so a parent can see what is being used and apply screen-time limits or app blocks. The app does NOT read passwords or message contents.</string>
+    <string name="notif_listener_label">GetKids — Notification metadata</string>
+    <string name="device_admin_label">GetKids — Remote lock</string>
+    <string name="device_admin_description">Allows a parent to remotely lock this device when needed. Required only for the lock feature; revoking it stops only that feature.</string>
+    <string name="fg_service_channel_name">Supervision active</string>
+    <string name="fg_service_channel_description">Persistent notification shown while GetKids is supervising this device.</string>
+    <string name="fg_service_notification_title">GetKids is supervising this device</string>
+    <string name="fg_service_notification_text">Tap to view supervision status</string>
+    <string name="vpn_session_label">GetKids web filter</string>
+    <string name="block_overlay_title">Blocked by parent</string>
+    <string name="block_overlay_text">This app is blocked right now. Talk to your parent to request access.</string>
+</resources>
