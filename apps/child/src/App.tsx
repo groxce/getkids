@@ -12,6 +12,7 @@ import {
   isNative,
 } from "./native/bridge";
 import { PermissionsPanel } from "./native/PermissionsPanel";
+import { EngagementPanel } from "./components/EngagementPanel";
 
 const SAMPLE_APPS = ["com.youtube.android", "com.tiktok", "com.duolingo", "com.minecraft", "com.chrome"];
 
@@ -340,6 +341,8 @@ export function App() {
               {new Date(lastCommand.issuedAt).toLocaleTimeString()}
             </section>
           )}
+
+          <EngagementPanel deviceToken={session.deviceToken} />
 
           {isNative && <PermissionsPanel />}
         </main>

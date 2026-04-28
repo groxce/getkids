@@ -10,6 +10,10 @@ import { devicesRouter } from "./routes/devices.js";
 import { policiesRouter } from "./routes/policies.js";
 import { agentRouter } from "./routes/agent.js";
 import { reportsRouter } from "./routes/reports.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import { timeRequestsAgentRouter, timeRequestsParentRouter } from "./routes/timeRequests.js";
+import { chatAgentRouter, chatParentRouter } from "./routes/chat.js";
+import { badgesRouter } from "./routes/badges.js";
 import { attachSocket } from "./socket.js";
 
 const app = express();
@@ -32,6 +36,12 @@ app.use("/api/devices", devicesRouter);
 app.use("/api/policies", policiesRouter);
 app.use("/api/agent", agentRouter);
 app.use("/api/reports", reportsRouter);
+app.use("/api/notifications", notificationsRouter);
+app.use("/api/time-requests", timeRequestsParentRouter);
+app.use("/api/agent/time-requests", timeRequestsAgentRouter);
+app.use("/api/chat", chatParentRouter);
+app.use("/api/agent/chat", chatAgentRouter);
+app.use("/api/badges", badgesRouter);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("unhandled error:", err);

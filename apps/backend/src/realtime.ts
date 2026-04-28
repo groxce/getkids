@@ -42,3 +42,38 @@ export function emitDeviceCommand(
 export function emitPolicyUpdated(deviceId: string, policy: unknown): void {
   ioRef?.to(`device:${deviceId}`).emit("policy.updated", policy);
 }
+
+export function emitFamilyAlert(
+  familyId: string,
+  payload: { severity: "info" | "warn" | "critical"; title: string; text: string; deviceId?: string },
+): void {
+  ioRef?.to(`family:${familyId}`).emit("alert", { ...payload, deviceId: payload.deviceId ?? "" });
+}
+
+export function emitFamilyChat(
+  familyId: string,
+  payload: { id: string; childId: string | null; senderKind: "parent" | "child"; senderId: string; text: string; createdAt: string },
+): void {
+  ioRef?.to(`family:${familyId}`).emit("chat", payload);
+}
+
+export function emitDeviceChat(
+  deviceId: string,
+  payload: { id: string; childId: string | null; senderKind: "parent" | "child"; senderId: string; text: string; createdAt: string },
+): void {
+  ioRef?.to(`device:${deviceId}`).emit("chat", payload);
+}
+
+export function emitTimeRequest(
+  familyId: string,
+  payload: { id: string; childId: string; minutes: number; reason: string | null; status: string; createdAt: string },
+): void {
+  ioRef?.to(`family:${familyId}`).emit("time.request", payload);
+}
+
+export function emitTimeRequestDecision(
+  deviceId: string,
+  payload: { id: string; status: "approved" | "denied"; minutes: number },
+): void {
+  ioRef?.to(`device:${deviceId}`).emit("time.request.decision", payload);
+}

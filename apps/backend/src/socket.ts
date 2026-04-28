@@ -2,12 +2,8 @@ import type { Server, Socket } from "socket.io";
 import { EventInput, Heartbeat } from "@getkids/shared";
 import { prisma } from "./db.js";
 import { verifyDeviceToken, verifyParentAccess } from "./auth.js";
-import {
-  emitAlert,
-  emitDeviceUpdate,
-  emitFamilyEvent,
-  setIo,
-} from "./realtime.js";
+import { emitDeviceUpdate, emitFamilyEvent, setIo } from "./realtime.js";
+import { notifyFamily } from "./notifier.js";
 
 interface DeviceSocketData {
   kind: "device";
@@ -104,12 +100,14 @@ export function attachSocket(io: Server): void {
         });
         // low-battery alert
         if (updated.battery !== null && updated.battery <= 15 && !updated.isCharging) {
-          emitAlert(data.familyId, {
+          await notifyFamily({
+            familyId: data.familyId,
+            topic: "lowBattery",
             severity: "warn",
             title: "Battery low",
-            text: `Device ${updated.label} is at ${updated.battery}%`,
-            deviceId: data.deviceId,
-          });
+            body: `Device ${updated.label} is at ${updated.battery}%`,
+            payload: { deviceId: data.deviceId, battery: updated.battery },
+          }).catch(() => undefined);
         }
       }
     });
@@ -139,12 +137,14 @@ export function attachSocket(io: Server): void {
       }
       if (parsed.data.kind === "sos") {
         const device = await prisma.device.findUnique({ where: { id: data.deviceId } });
-        emitAlert(data.familyId, {
+        await notifyFamily({
+          familyId: data.familyId,
+          topic: "sos",
           severity: "critical",
           title: "SOS",
-          text: `${device?.label ?? "Child"} pressed SOS`,
-          deviceId: data.deviceId,
-        });
+          body: `${device?.label ?? "Child"} pressed SOS`,
+          payload: { deviceId: data.deviceId },
+        }).catch(() => undefined);
       }
       if (parsed.data.kind === "webhit") {
         const payload = parsed.data.payload as {
@@ -167,12 +167,14 @@ export function attachSocket(io: Server): void {
             })
             .catch(() => undefined);
           if (action === "block") {
-            emitAlert(data.familyId, {
+            await notifyFamily({
+              familyId: data.familyId,
+              topic: "webBlock",
               severity: "warn",
               title: "Web filter — blocked",
-              text: `${host} was blocked${payload.reason ? ` (${payload.reason})` : ""}`,
-              deviceId: data.deviceId,
-            });
+              body: `${host} was blocked${payload.reason ? ` (${payload.reason})` : ""}`,
+              payload: { host, reason: payload.reason ?? null, deviceId: data.deviceId },
+            }).catch(() => undefined);
           }
         }
       }
@@ -245,12 +247,14 @@ async function processGeofences(
       severity: "warn",
       createdAt: evt.createdAt.toISOString(),
     });
-    emitAlert(data.familyId, {
+    await notifyFamily({
+      familyId: data.familyId,
+      topic: "geofence",
       severity: "warn",
       title: inside ? "Entered zone" : "Left zone",
-      text: `${fence.name}`,
-      deviceId: data.deviceId,
-    });
+      body: `${fence.name}`,
+      payload: { fenceId: fence.id, name: fence.name, deviceId: data.deviceId },
+    }).catch(() => undefined);
   }
 }
 

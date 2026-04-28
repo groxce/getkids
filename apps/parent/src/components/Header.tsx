@@ -14,6 +14,9 @@ export function Header() {
         </Link>
         {parent ? (
           <div className="flex items-center gap-3 text-sm">
+            <Link to="/settings/notifications" className="text-slate-600 hover:underline">
+              Notifications
+            </Link>
             <span className="text-slate-600">{parent.email}</span>
             <button
               onClick={() => {

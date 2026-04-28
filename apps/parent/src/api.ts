@@ -12,6 +12,56 @@ import type {
 
 export const API_URL = (import.meta.env.VITE_API_URL as string) ?? "http://localhost:4000";
 
+export interface NotificationPrefs {
+  pushEnabled: boolean;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  emailAddress: string | null;
+  smsNumber: string | null;
+  topics: Record<string, boolean>;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  topic: string;
+  title: string;
+  body: string;
+  payload: unknown;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface TimeRequestItem {
+  id: string;
+  childId: string;
+  childName?: string;
+  deviceId: string | null;
+  minutes: number;
+  reason: string | null;
+  status: "pending" | "approved" | "denied" | "expired";
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatItem {
+  id: string;
+  childId: string | null;
+  senderKind: "parent" | "child";
+  senderId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface BadgeItem {
+  id: string;
+  code: string;
+  awardedAt: string;
+  payload: unknown;
+}
+
 interface AuthState {
   accessToken: string;
   refreshToken: string;
@@ -126,6 +176,45 @@ export const api = {
   },
   listEvents: (token: string, deviceId: string, limit = 100) =>
     http<{ events: Event[] }>(`/api/devices/${deviceId}/events?limit=${limit}`, {}, token),
+  // engagement & notifications
+  getNotificationPrefs: (token: string) =>
+    http<{ prefs: NotificationPrefs }>(`/api/notifications/prefs`, {}, token),
+  updateNotificationPrefs: (token: string, patch: Partial<NotificationPrefs>) =>
+    http<{ prefs: NotificationPrefs }>(
+      `/api/notifications/prefs`,
+      { method: "PATCH", body: JSON.stringify(patch) },
+      token,
+    ),
+  listNotifications: (token: string, limit = 50) =>
+    http<{ notifications: NotificationItem[] }>(`/api/notifications?limit=${limit}`, {}, token),
+  markNotificationRead: (token: string, id: string) =>
+    http<{ ok: true }>(`/api/notifications/${id}/read`, { method: "POST" }, token),
+  listTimeRequests: (token: string, status?: "pending" | "approved" | "denied") =>
+    http<{ requests: TimeRequestItem[] }>(
+      `/api/time-requests${status ? `?status=${status}` : ""}`,
+      {},
+      token,
+    ),
+  decideTimeRequest: (token: string, id: string, approve: boolean, minutes?: number) =>
+    http<{ request: TimeRequestItem }>(
+      `/api/time-requests/${id}/decision`,
+      { method: "POST", body: JSON.stringify({ approve, minutes }) },
+      token,
+    ),
+  listChat: (token: string, childId?: string) =>
+    http<{ messages: ChatItem[] }>(
+      `/api/chat${childId ? `?childId=${childId}` : ""}`,
+      {},
+      token,
+    ),
+  sendChat: (token: string, text: string, childId?: string) =>
+    http<{ message: ChatItem }>(
+      `/api/chat`,
+      { method: "POST", body: JSON.stringify({ text, childId }) },
+      token,
+    ),
+  listBadges: (token: string, childId: string) =>
+    http<{ badges: BadgeItem[] }>(`/api/badges/${childId}`, {}, token),
   command: (
     token: string,
     deviceId: string,

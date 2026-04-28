@@ -5,6 +5,7 @@ import L from "leaflet";
 import { api } from "../api";
 import { useStore } from "../store";
 import { WebFilterSection } from "../components/WebFilterSection";
+import { EngagementSection } from "../components/EngagementSection";
 import type { Event, Geofence, Policy } from "@getkids/shared";
 
 // fix default marker icon (vite + leaflet)
@@ -287,6 +288,8 @@ export function ChildPage() {
           </ul>
         )}
       </section>
+
+      <EngagementSection childId={child.id} childName={child.name} />
 
       {policy && (
         <WebFilterSection

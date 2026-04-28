@@ -60,6 +60,7 @@ model Child {
   family      Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
   devices     Device[]
   policy      Policy?
+  timeRequests TimeRequest[]
 }
 
 model Device {
@@ -169,4 +170,73 @@ model AuditLog {
   payloadJson String   @default("{}")
   createdAt   DateTime @default(now())
   parent      Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+}
+
+model NotificationPref {
+  id          String  @id @default(cuid())
+  parentId    String  @unique
+  pushEnabled Boolean @default(true)
+  emailEnabled Boolean @default(false)
+  smsEnabled  Boolean @default(false)
+  emailAddress String?
+  smsNumber   String?
+  // JSON: { geofence: bool, lowBattery: bool, sos: bool, webBlock: bool, screenTime: bool, request: bool, chat: bool }
+  topicsJson  String  @default("{\"geofence\":true,\"lowBattery\":true,\"sos\":true,\"webBlock\":true,\"screenTime\":true,\"request\":true,\"chat\":true}")
+  quietHoursStart String? // "22:00"
+  quietHoursEnd   String? // "07:00"
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  familyId    String
+  parentId    String?  // null means broadcast to whole family
+  topic       String   // geofence | lowBattery | sos | webBlock | screenTime | request | chat
+  title       String
+  body        String
+  payloadJson String   @default("{}")
+  channels    String   @default("in_app") // CSV of attempted channels
+  readAt      DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([familyId, createdAt])
+}
+
+model TimeRequest {
+  id          String   @id @default(cuid())
+  childId     String
+  deviceId    String?
+  minutes     Int      // 5 | 15 | 30 | custom
+  reason      String?
+  status      String   @default("pending") // pending | approved | denied | expired
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime @default(now())
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@index([childId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ChatMessage {
+  id          String   @id @default(cuid())
+  familyId    String
+  childId     String?  // null = whole-family channel
+  senderKind  String   // parent | child
+  senderId    String   // parent.id or device.id
+  text        String
+  createdAt   DateTime @default(now())
+
+  @@index([familyId, createdAt])
+  @@index([childId, createdAt])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  childId     String
+  code        String   // bedtime_streak_7 | study_focus_5 | tidy_room_30m | etc
+  awardedAt   DateTime @default(now())
+  payloadJson String   @default("{}")
+
+  @@unique([childId, code])
+  @@index([childId, awardedAt])
 }
