@@ -1,0 +1,50 @@
+import { createServer } from "node:http";
+import express from "express";
+import cors from "cors";
+import { Server } from "socket.io";
+import { env } from "./env.js";
+import { authRouter } from "./routes/auth.js";
+import { childrenRouter } from "./routes/children.js";
+import { pairingRouter } from "./routes/pairing.js";
+import { devicesRouter } from "./routes/devices.js";
+import { policiesRouter } from "./routes/policies.js";
+import { agentRouter } from "./routes/agent.js";
+import { attachSocket } from "./socket.js";
+
+const app = express();
+app.use(express.json({ limit: "1mb" }));
+app.use(
+  cors({
+    origin: [env.PARENT_ORIGIN, env.CHILD_ORIGIN],
+    credentials: true,
+  }),
+);
+
+app.get("/health", (_req, res) => {
+  res.json({ ok: true, service: "getkids-backend" });
+});
+
+app.use("/api/auth", authRouter);
+app.use("/api/children", childrenRouter);
+app.use("/api/pairing", pairingRouter);
+app.use("/api/devices", devicesRouter);
+app.use("/api/policies", policiesRouter);
+app.use("/api/agent", agentRouter);
+
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error("unhandled error:", err);
+  res.status(500).json({ error: "internal" });
+});
+
+const server = createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: [env.PARENT_ORIGIN, env.CHILD_ORIGIN],
+    credentials: true,
+  },
+});
+attachSocket(io);
+
+server.listen(env.PORT, () => {
+  console.log(`[getkids-backend] listening on :${env.PORT}`);
+});
