@@ -21,6 +21,16 @@ prisma/dev.db
 prisma/migrations/dev/
 .idea/
 .vscode/
-android/
 ios/
 out/
+
+# Capacitor android — keep the project source tree, ignore build outputs
+apps/child/android/.gradle/
+apps/child/android/build/
+apps/child/android/app/build/
+apps/child/android/local.properties
+apps/child/android/app/release/
+apps/child/android/app/src/main/assets/public/
+apps/child/android/app/src/main/assets/capacitor.config.json
+apps/child/android/app/src/main/assets/capacitor.plugins.json
+apps/child/android/capacitor-cordova-android-plugins/
